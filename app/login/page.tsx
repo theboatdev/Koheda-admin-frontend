@@ -30,12 +30,15 @@ export default function LoginPage() {
       const data = await response.json();
 
       if (data.success) {
-        // Store token in localStorage
         localStorage.setItem('admin_token', data.token);
         localStorage.setItem('admin_data', JSON.stringify(data.data));
-        
-        // Redirect to dashboard
-        router.push('/dashboard');
+
+        // MMR admins land directly on the MMR dashboard
+        if (data.data?.role === 'mmr_admin') {
+          router.push('/dashboard/mmr-dashboard');
+        } else {
+          router.push('/dashboard');
+        }
       } else {
         setError(data.message || 'Login failed');
       }
