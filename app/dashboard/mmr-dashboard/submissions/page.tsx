@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 
 interface AdminData {
@@ -12,7 +12,7 @@ interface AdminData {
 
 interface RallySubmission {
   _id: string;
-  location: 1 | 2 | 3;
+  location: 1 | 2 | 3 | 4 | 5 | 6;
   driverId: string;
   driverName: string;
   question: string;
@@ -40,6 +40,9 @@ const CHECKPOINT_LABELS: Record<number, string> = {
   1: 'Checkpoint 1',
   2: 'Checkpoint 2',
   3: 'Checkpoint 3',
+  4: 'Checkpoint 4',
+  5: 'Checkpoint 5',
+  6: 'Checkpoint 6',
 };
 
 export default function MmrSubmissionsPage() {
@@ -54,9 +57,12 @@ export default function MmrSubmissionsPage() {
   });
   const [checkpointStats, setCheckpointStats] = useState<CheckpointStats>({});
   const [locationFilter, setLocationFilter] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5002';
 
@@ -133,6 +139,15 @@ export default function MmrSubmissionsPage() {
     fetchSubmissions(1, loc, false);
   };
 
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    // Client-side filter — the /submissions endpoint doesn't support server search
+  };
+
+  const clearSearch = () => {
+    setSearchQuery('');
+  };
+
   const handlePageChange = (newPage: number) => {
     fetchSubmissions(newPage, locationFilter, false);
   };
@@ -161,8 +176,18 @@ export default function MmrSubmissionsPage() {
   const checkpointColor = (loc: number) => {
     if (loc === 1) return 'bg-blue-500/10 text-blue-400';
     if (loc === 2) return 'bg-purple-500/10 text-purple-400';
-    return 'bg-orange-500/10 text-orange-400';
+    if (loc === 3) return 'bg-orange-500/10 text-orange-400';
+    if (loc === 4) return 'bg-emerald-500/10 text-emerald-400';
+    if (loc === 5) return 'bg-pink-500/10 text-pink-400';
+    return 'bg-cyan-500/10 text-cyan-400';
   };
+
+  // Client-side search filter
+  const filteredSubmissions = searchQuery.trim()
+    ? submissions.filter((sub) =>
+        sub.driverName.toLowerCase().includes(searchQuery.toLowerCase())
+      )
+    : submissions;
 
   if (loading) {
     return (
@@ -173,54 +198,8 @@ export default function MmrSubmissionsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-kohedha-dark">
-      {/* Navigation Bar */}
-      <nav className="bg-kohedha-gray border-b border-kohedha-light-gray">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-6">
-              <h1 className="text-2xl font-extrabold">
-                <span className="text-kohedha-yellow">kohedha</span>
-                <span className="text-kohedha-red">.</span>
-              </h1>
-              <span className="text-gray-400 font-medium">MMR Submissions</span>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <button
-                onClick={() => router.push('/dashboard/mmr-dashboard')}
-                className="px-3 py-1.5 text-sm text-kohedha-yellow hover:text-kohedha-yellow/80 transition-colors"
-              >
-                ← Rally Performance
-              </button>
-              {adminData?.role === 'super_admin' && (
-                <button
-                  onClick={() => router.push('/dashboard')}
-                  className="px-3 py-1.5 text-sm text-gray-400 hover:text-white transition-colors"
-                >
-                  Admin Dashboard
-                </button>
-              )}
-              <div className="text-right">
-                <p className="text-sm font-medium text-gray-300">
-                  {adminData?.name || adminData?.email}
-                </p>
-                <p className="text-xs text-gray-500 capitalize">
-                  {adminData?.role === 'mmr_admin' ? 'MMR Admin' : 'Super Admin'}
-                </p>
-              </div>
-              <button
-                onClick={handleLogout}
-                className="px-4 py-2 text-sm font-medium text-kohedha-dark bg-kohedha-yellow rounded-lg hover:bg-kohedha-yellow/90 transition-colors"
-              >
-                Logout
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="min-h-full">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="flex items-start justify-between mb-8">
           <div>
@@ -257,41 +236,78 @@ export default function MmrSubmissionsPage() {
         )}
 
         {/* Stats Row */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          <div className="bg-kohedha-gray border border-kohedha-light-gray rounded-xl p-5">
-            <p className="text-gray-400 text-sm font-medium mb-1">Total Submissions</p>
-            <p className="text-3xl font-bold text-white">{totalSubmissions}</p>
+        <div className="grid grid-cols-4 md:grid-cols-7 gap-3 mb-8">
+          <div className="bg-kohedha-gray border border-kohedha-light-gray rounded-xl p-4">
+            <p className="text-gray-400 text-xs font-medium mb-1">Total</p>
+            <p className="text-2xl font-bold text-white">{totalSubmissions}</p>
           </div>
-          {[1, 2, 3].map((loc) => (
-            <div key={loc} className="bg-kohedha-gray border border-kohedha-light-gray rounded-xl p-5">
-              <p className="text-gray-400 text-sm font-medium mb-1">Checkpoint {loc}</p>
-              <p className="text-3xl font-bold text-white">{checkpointStats[loc] ?? 0}</p>
+          {[1, 2, 3, 4, 5, 6].map((loc) => (
+            <div key={loc} className="bg-kohedha-gray border border-kohedha-light-gray rounded-xl p-4">
+              <p className="text-gray-400 text-xs font-medium mb-1">CP {loc}</p>
+              <p className="text-2xl font-bold text-white">{checkpointStats[loc] ?? 0}</p>
             </div>
           ))}
         </div>
 
-        {/* Filter Tabs */}
-        <div className="flex gap-2 mb-6">
-          {[{ label: 'All Checkpoints', value: '' }, ...([1, 2, 3] as const).map((n) => ({ label: `Checkpoint ${n}`, value: String(n) }))].map(
-            (opt) => (
+        {/* Search + Filter Row */}
+        <div className="flex flex-col sm:flex-row gap-4 mb-6">
+          {/* Search */}
+          <div className="relative max-w-xs">
+            <svg
+              className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+              />
+            </svg>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              placeholder="Search by driver name…"
+              className="w-full pl-9 pr-9 py-2 bg-kohedha-gray border border-kohedha-light-gray rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-kohedha-yellow/50 focus:border-kohedha-yellow/50 transition-all text-sm"
+            />
+            {searchQuery && (
               <button
-                key={opt.value}
-                onClick={() => handleFilterChange(opt.value)}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  locationFilter === opt.value
-                    ? 'bg-kohedha-yellow text-kohedha-dark'
-                    : 'bg-kohedha-gray border border-kohedha-light-gray text-gray-400 hover:text-white hover:border-gray-600'
-                }`}
+                onClick={clearSearch}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors"
               >
-                {opt.label}
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
               </button>
-            ),
-          )}
+            )}
+          </div>
+
+          {/* Filter Tabs */}
+          <div className="flex flex-wrap gap-2">
+            {[{ label: 'All', value: '' }, ...([1, 2, 3, 4, 5, 6] as const).map((n) => ({ label: `CP ${n}`, value: String(n) }))].map(
+              (opt) => (
+                <button
+                  key={opt.value}
+                  onClick={() => handleFilterChange(opt.value)}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                    locationFilter === opt.value
+                      ? 'bg-kohedha-yellow text-kohedha-dark'
+                      : 'bg-kohedha-gray border border-kohedha-light-gray text-gray-400 hover:text-white hover:border-gray-600'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ),
+            )}
+          </div>
         </div>
 
         {/* Submissions Table */}
         <div className="bg-kohedha-gray border border-kohedha-light-gray rounded-xl overflow-hidden">
-          {submissions.length === 0 ? (
+          {filteredSubmissions.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16">
               <svg
                 className="w-16 h-16 text-gray-600 mb-4"
@@ -323,13 +339,7 @@ export default function MmrSubmissionsPage() {
                         Checkpoint
                       </th>
                       <th className="px-5 py-4 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                        Driver ID
-                      </th>
-                      <th className="px-5 py-4 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                         Driver Name
-                      </th>
-                      <th className="px-5 py-4 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                        Question
                       </th>
                       <th className="px-5 py-4 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                         Answer
@@ -340,7 +350,7 @@ export default function MmrSubmissionsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-kohedha-light-gray">
-                    {submissions.map((sub) => (
+                    {filteredSubmissions.map((sub) => (
                       <tr key={sub._id} className="hover:bg-kohedha-light-gray/40 transition-colors">
                         <td className="px-5 py-4">
                           <span
@@ -350,13 +360,7 @@ export default function MmrSubmissionsPage() {
                           </span>
                         </td>
                         <td className="px-5 py-4">
-                          <span className="text-sm font-mono text-gray-300">{sub.driverId}</span>
-                        </td>
-                        <td className="px-5 py-4">
                           <span className="text-sm font-medium text-white">{sub.driverName}</span>
-                        </td>
-                        <td className="px-5 py-4 max-w-xs">
-                          <p className="text-sm text-gray-400 line-clamp-2">{sub.question}</p>
                         </td>
                         <td className="px-5 py-4 max-w-xs">
                           <p className="text-sm text-white">{sub.answer}</p>
@@ -400,7 +404,7 @@ export default function MmrSubmissionsPage() {
             </>
           )}
         </div>
-      </main>
+      </div>
     </div>
   );
 }

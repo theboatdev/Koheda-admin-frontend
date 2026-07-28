@@ -411,61 +411,8 @@ export default function MmrDashboardPage() {
   // ─── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="min-h-screen bg-kohedha-dark">
-      {/* ── Navigation Bar ──────────────────────────────────────────────── */}
-      <nav className="bg-kohedha-gray border-b border-kohedha-light-gray">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-6">
-              <h1 className="text-2xl font-extrabold">
-                <span className="text-kohedha-yellow">kohedha</span>
-                <span className="text-kohedha-red">.</span>
-              </h1>
-              <span className="text-gray-400 font-medium">MMR Dashboard</span>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <button
-                onClick={() => router.push('/dashboard/mmr-dashboard/users')}
-                className="px-3 py-1.5 text-sm text-gray-400 hover:text-white transition-colors"
-              >
-                Registered Users
-              </button>
-              <span className="text-gray-600">|</span>
-              <button
-                onClick={() => router.push('/dashboard/mmr-dashboard/submissions')}
-                className="px-3 py-1.5 text-sm text-gray-400 hover:text-white transition-colors"
-              >
-                Raw Submissions
-              </button>
-              {adminData?.role === 'super_admin' && (
-                <button
-                  onClick={() => router.push('/dashboard')}
-                  className="px-3 py-1.5 text-sm text-gray-400 hover:text-white transition-colors"
-                >
-                  ← Admin Dashboard
-                </button>
-              )}
-              <div className="text-right">
-                <p className="text-sm font-medium text-gray-300">
-                  {adminData?.name || adminData?.email}
-                </p>
-                <p className="text-xs text-gray-500 capitalize">
-                  {adminData?.role === 'mmr_admin' ? 'MMR Admin' : 'Super Admin'}
-                </p>
-              </div>
-              <button
-                onClick={handleLogout}
-                className="px-4 py-2 text-sm font-medium text-kohedha-dark bg-kohedha-yellow rounded-lg hover:bg-kohedha-yellow/90 transition-colors"
-              >
-                Logout
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="min-h-full">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* ── Header ──────────────────────────────────────────────────── */}
         <div className="flex items-start justify-between mb-8">
           <div>
@@ -804,7 +751,7 @@ export default function MmrDashboardPage() {
             </>
           )}
         </div>
-      </main>
+      </div>
 
       {/* ── Detail Slide-over Panel ─────────────────────────────────────── */}
       {selectedUserId && (
