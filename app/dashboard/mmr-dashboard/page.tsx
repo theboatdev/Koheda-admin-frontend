@@ -425,6 +425,19 @@ export default function MmrDashboardPage() {
             </div>
 
             <div className="flex items-center gap-4">
+              <button
+                onClick={() => router.push('/dashboard/mmr-dashboard/users')}
+                className="px-3 py-1.5 text-sm text-gray-400 hover:text-white transition-colors"
+              >
+                Registered Users
+              </button>
+              <span className="text-gray-600">|</span>
+              <button
+                onClick={() => router.push('/dashboard/mmr-dashboard/submissions')}
+                className="px-3 py-1.5 text-sm text-gray-400 hover:text-white transition-colors"
+              >
+                Raw Submissions
+              </button>
               {adminData?.role === 'super_admin' && (
                 <button
                   onClick={() => router.push('/dashboard')}
