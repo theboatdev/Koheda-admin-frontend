@@ -313,31 +313,42 @@ export default function VendorsPage() {
                           </div>
                         </td>
                         <td className="px-6 py-4 text-right">
-                          <button
-                            onClick={() => openImpersonateModal(vendor)}
-                            className="inline-flex items-center gap-2 px-4 py-2 bg-kohedha-yellow/10 text-kohedha-yellow hover:bg-kohedha-yellow/20 rounded-lg font-medium text-sm transition-colors"
-                          >
-                            <svg
-                              className="w-4 h-4"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              onClick={() => router.push(`/dashboard/vendors/${vendor._id}/payment-settings`)}
+                              className="inline-flex items-center gap-1.5 px-3 py-2 bg-kohedha-light-gray text-gray-300 hover:text-white hover:bg-kohedha-light-gray/70 rounded-lg font-medium text-sm transition-colors"
                             >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                              />
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                              />
-                            </svg>
-                            Impersonate
-                          </button>
+                              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                              </svg>
+                              Payment
+                            </button>
+                            <button
+                              onClick={() => openImpersonateModal(vendor)}
+                              className="inline-flex items-center gap-2 px-4 py-2 bg-kohedha-yellow/10 text-kohedha-yellow hover:bg-kohedha-yellow/20 rounded-lg font-medium text-sm transition-colors"
+                            >
+                              <svg
+                                className="w-4 h-4"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                                />
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                                />
+                              </svg>
+                              Impersonate
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
