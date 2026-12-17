@@ -1,6 +1,8 @@
 'use client';
 
+import { PageNav } from '@/components/tenants/ui';
 import { useEffect, useState } from 'react';
+import { getAdminToken } from '@/lib/adminAuth';
 import { useRouter, useParams } from 'next/navigation';
 
 interface PaymentSettings {
@@ -36,7 +38,7 @@ export default function VendorPaymentSettingsPage() {
   const fetchSettings = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('admin_token');
+      const token = await getAdminToken();
       const res = await fetch(`${apiUrl}/api/admin/vendors/${vendorId}/payment-settings`, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -63,8 +65,6 @@ export default function VendorPaymentSettingsPage() {
   };
 
   useEffect(() => {
-    const token = localStorage.getItem('admin_token');
-    if (!token) { router.push('/login'); return; }
     fetchSettings();
   }, [vendorId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -76,7 +76,7 @@ export default function VendorPaymentSettingsPage() {
     }
     setSaving(true);
     try {
-      const token = localStorage.getItem('admin_token');
+      const token = await getAdminToken();
       const payload: Record<string, unknown> = {
         isPaymentEnabled,
         preferredGateway: preferredGateway === 'none' ? undefined : preferredGateway,
@@ -113,29 +113,9 @@ export default function VendorPaymentSettingsPage() {
         </div>
       )}
 
-      <nav className="bg-kohedha-gray border-b border-kohedha-light-gray">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-3">
-              <button onClick={() => router.push('/dashboard')} className="text-2xl font-extrabold">
-                <span className="text-kohedha-yellow">kohedha</span>
-                <span className="text-kohedha-red">.</span>
-              </button>
-              <span className="text-gray-500">/</span>
-              <button onClick={() => router.push('/dashboard/vendors')} className="text-gray-400 hover:text-white transition-colors text-sm">
-                Vendors
-              </button>
-              <span className="text-gray-500">/</span>
-              <span className="text-white text-sm">Payment Settings</span>
-            </div>
-            <button onClick={() => router.push('/dashboard/vendors')} className="px-4 py-2 text-sm text-gray-300 hover:text-white transition-colors">
-              ← Back to Vendors
-            </button>
-          </div>
-        </div>
-      </nav>
+      <PageNav trail={[{ label: 'Vendors', href: '/dashboard/vendors' }, { label: 'Payment Settings' }]} />
 
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <main className="w-full px-4 sm:px-6 lg:px-10 py-8">
         <div className="mb-6">
           <h2 className="text-3xl font-bold text-white mb-1">Payment Gateway Settings</h2>
           {vendorInfo && (
