@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { platform, useLoad, type Tenant, type TenantMember } from '@/lib/platform';
 import {
   Avatar,
@@ -25,6 +26,7 @@ export function TeamPanel({ tenant, onChanged }: { tenant: Tenant; onChanged?: (
   const members = useLoad(() => platform.listMembers(tenant.id), [tenant.id]);
   const invitations = useLoad(() => platform.listInvitations(tenant.id), [tenant.id]);
   const roles = useLoad(() => platform.listRoles(tenant.id), [tenant.id]);
+  const platformSettings = useLoad(() => platform.getSettings(), []);
   const [email, setEmail] = useState('');
   const [roleKey, setRoleKey] = useState('staff');
   const [busy, setBusy] = useState(false);
@@ -114,6 +116,15 @@ export function TeamPanel({ tenant, onChanged }: { tenant: Tenant; onChanged?: (
             Send invite
           </button>
         </form>
+        {platformSettings.data && !platformSettings.data.allowCrossVenueInvitations && (
+          <p className="mt-3 text-xs text-gray-500">
+            Cross-venue invitations are currently <span className="text-gray-300">OFF</span>. Users who already belong to another venue will be blocked — change this in{' '}
+            <Link href="/dashboard/settings" className="text-kohedha-yellow hover:underline">
+              Settings
+            </Link>
+            .
+          </p>
+        )}
       </Section>
 
       <Section padded={false} title="Members" description={`${activeMembers.length} ${activeMembers.length === 1 ? 'person' : 'people'} · a venue always keeps at least one Owner`}>

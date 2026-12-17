@@ -155,6 +155,12 @@ export interface PlatformStats {
   failedProvisioning: number;
 }
 
+export interface PlatformSettings {
+  allowCrossVenueInvitations: boolean;
+  updatedAt: string | null;
+  updatedBy: Actor | null;
+}
+
 export class PlatformError extends Error {
   constructor(
     message: string,
@@ -199,6 +205,8 @@ const tenantPath = (tenantId: string) => `/tenants/${encodeURIComponent(tenantId
 export const platform = {
   getMeta: () => call<PlatformMeta>('GET', '/meta'),
   getStats: () => call<PlatformStats>('GET', '/stats'),
+  getSettings: () => call<PlatformSettings>('GET', '/settings'),
+  updateSettings: (input: { allowCrossVenueInvitations: boolean }) => call<PlatformSettings>('PATCH', '/settings', input),
   listTenants: () => call<Tenant[]>('GET', '/tenants'),
   getTenant: (id: string) => call<Tenant>('GET', tenantPath(id)),
   createTenant: (input: CreateTenantInput) => call<{ tenant: Tenant; job: ProvisioningJob }>('POST', '/tenants', input),
