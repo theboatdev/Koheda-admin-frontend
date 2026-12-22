@@ -7,7 +7,8 @@ import { useRouter } from 'next/navigation';
 
 interface ActiveSession {
   _id: string;
-  jti: string;
+  actorTokenId?: string;
+  clerkSessionId?: string | null;
   adminId: {
     _id: string;
     name?: string;

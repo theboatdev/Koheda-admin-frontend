@@ -160,7 +160,6 @@ export default function VendorsPage() {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
-          credentials: 'include', // ✅ Important: Allow cookies to be set
           body: JSON.stringify({
             reason: impersonateReason || 'Admin support',
           }),
@@ -171,16 +170,14 @@ export default function VendorsPage() {
 
       if (data.success) {
         setShowImpersonateModal(false);
-        
-        // ✅ SECURE: Cookie is already set by backend
-        // Simply open the vendor dashboard - no token in URL!
-        const vendorUrl = process.env.NEXT_PUBLIC_VENDOR_URL || 'http://localhost:3000';
-        window.open(`${vendorUrl}/vendors/dashboard`, '_blank');
-        
-        // Show success message
-        alert(`Impersonation session started for ${selectedVendor.email}\nOpening vendor dashboard...`);
+
+        const vendorUrl = (process.env.NEXT_PUBLIC_VENDOR_URL || 'http://localhost:3000').replace(/\/+$/, '');
+        const targetUrl = data.data?.ticket
+          ? `${vendorUrl}/vendors/impersonate?ticket=${encodeURIComponent(data.data.ticket)}&org=${encodeURIComponent(data.data.orgId || '')}`
+          : data.data?.redirectUrl;
+        window.open(targetUrl, '_blank', 'noopener');
       } else {
-        alert(data.message || 'Failed to start impersonation');
+        alert(data.error && data.error !== data.message ? `${data.message}: ${data.error}` : data.message || 'Failed to start impersonation');
       }
     } catch (error) {
       console.error('Error starting impersonation:', error);
