@@ -267,7 +267,8 @@ export default function TenantDetailPage() {
                   <Meter label="Staff" icon={Icon.users} used={t.usage.members} limit={t.limits.maxStaff} />
                   <Meter label="Menu items" icon={Icon.menu} used={t.usage.menuItems} limit={t.limits.maxMenuItems} />
                   <Meter label="Tables" icon={Icon.table} used={t.usage.tables} limit={t.limits.maxTables} />
-                  <Meter label="Storage" icon={Icon.storage} used={t.usage.storageGb} limit={t.limits.storageGb} unit=" GB" />
+                  <Meter label="Live events" icon={Icon.clock} used={t.usage.activeEvents ?? 0} limit={t.limits.maxActiveEvents} />
+                  <Meter label="Live deals" icon={Icon.sparkle} used={t.usage.activeDeals ?? 0} limit={t.limits.maxActiveDeals} />
                 </div>
               </Section>
 
@@ -325,7 +326,6 @@ export default function TenantDetailPage() {
                 <dl className="space-y-3 text-sm">
                   {[
                     ['Settings', t.activeConfigVersion ? `Version ${t.activeConfigVersion}` : 'Not published'],
-                    ['Locale', published ? `${published.locale.currency} · ${published.locale.timezone}` : '—'],
                     ['Created', formatDateTime(t.createdAt)],
                   ].map(([label, value]) => (
                     <div key={label} className="flex justify-between gap-3">
@@ -388,7 +388,17 @@ export default function TenantDetailPage() {
             ) : tab === 'features' ? (
               <FeaturesPanel meta={meta.data} draft={current} update={update} issue={issue} />
             ) : (
-              <SettingsPanel draft={current} update={update} issue={issue} usage={t.usage} />
+              <SettingsPanel
+                tenantId={t.id}
+                draft={current}
+                update={update}
+                issue={issue}
+                usage={t.usage}
+                onProfileSaved={() => {
+                  showToast('Venue profile saved');
+                  reloadAll();
+                }}
+              />
             ))}
 
           {tab === 'team' && <TeamPanel tenant={t} onChanged={showToast} />}
