@@ -1,6 +1,8 @@
 'use client';
 
+import { PageNav } from '@/components/tenants/ui';
 import { useEffect, useState } from 'react';
+import { getAdminToken } from '@/lib/adminAuth';
 import { useRouter } from 'next/navigation';
 
 interface AuditLog {
@@ -43,7 +45,7 @@ export default function AuditLogsPage() {
   const fetchLogs = async (page: number = 1, action: string = '') => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('admin_token');
+      const token = await getAdminToken();
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5002';
       
       const queryParams = new URLSearchParams({
@@ -72,11 +74,6 @@ export default function AuditLogsPage() {
   };
 
   useEffect(() => {
-    const token = localStorage.getItem('admin_token');
-    if (!token) {
-      router.push('/login');
-      return;
-    }
     fetchLogs();
   }, [router]);
 
@@ -144,33 +141,10 @@ export default function AuditLogsPage() {
 
   return (
     <div className="min-h-screen bg-kohedha-dark">
-      {/* Navigation Bar */}
-      <nav className="bg-kohedha-gray border-b border-kohedha-light-gray">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-6">
-              <button
-                onClick={() => router.push('/dashboard')}
-                className="text-2xl font-extrabold"
-              >
-                <span className="text-kohedha-yellow">kohedha</span>
-                <span className="text-kohedha-red">.</span>
-              </button>
-              <span className="text-gray-400">/ Audit Logs</span>
-            </div>
-
-            <button
-              onClick={() => router.push('/dashboard')}
-              className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white transition-colors"
-            >
-              ← Back to Dashboard
-            </button>
-          </div>
-        </div>
-      </nav>
+      <PageNav trail={[{ label: 'Audit Logs' }]} />
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="w-full px-4 sm:px-6 lg:px-10 py-8">
         <div className="mb-8">
           <h2 className="text-3xl font-bold text-white mb-2">Audit Logs</h2>
           <p className="text-gray-400">Track all admin impersonation activities</p>

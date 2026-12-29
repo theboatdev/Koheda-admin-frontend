@@ -26,3 +26,29 @@ body {
   color: var(--foreground);
   font-family: var(--font-poppins), -apple-system, BlinkMacSystemFont, sans-serif;
 }
+
+/* Motion for the tenant pages: short, soft entrances. */
+@theme {
+  --animate-fade-in: fade-in 0.2s ease-out both;
+  --animate-rise: rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-pop: pop 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in, .animate-rise, .animate-pop { animation: none; }
+}
