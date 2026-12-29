@@ -1,21 +1,31 @@
 'use client';
 
-import type { TenantLimits } from '@/lib/contract';
-import type { TenantUsage } from '@/lib/platform';
+import { useEffect, useState } from 'react';
+import type { ConfigIssue, TenantLimits } from '@/lib/contract';
+import { PlatformError, platform, useLoad, type TenantProfile, type TenantUsage } from '@/lib/platform';
 import type { DraftProps } from './FeaturesPanel';
-import { Avatar, Section, inputClass, labelClass, readableOn } from './ui';
-
-const toNullable = (value: string) => (value.trim() === '' ? null : value);
+import { Notice, Section, Skeleton, ghostButton, inputClass, labelClass, primaryButton } from './ui';
 
 function Help({ error, hint }: { error?: string; hint?: string }) {
   if (error) return <p className="mt-1.5 text-xs text-red-300">{error}</p>;
   return hint ? <p className="mt-1.5 text-xs text-gray-600">{hint}</p> : null;
 }
 
-function TextInput({ id, label, value, onChange, error, hint, placeholder, mono, type = 'text', className = '' }: {
+function TextInput({
+  id,
+  label,
+  value,
+  onChange,
+  error,
+  hint,
+  placeholder,
+  mono,
+  type = 'text',
+  className = '',
+}: {
   id: string;
   label: string;
-  value: string | null;
+  value: string;
   onChange: (value: string) => void;
   error?: string;
   hint?: string;
@@ -30,7 +40,7 @@ function TextInput({ id, label, value, onChange, error, hint, placeholder, mono,
       <input
         id={id}
         type={type}
-        value={value ?? ''}
+        value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
         className={`${inputClass} ${mono ? 'font-mono' : ''}`}
@@ -40,108 +50,254 @@ function TextInput({ id, label, value, onChange, error, hint, placeholder, mono,
   );
 }
 
-const LIMITS: Array<{ key: keyof TenantLimits; label: string; min: number; step?: string; unit?: string; used?: keyof TenantUsage }> = [
+const BUSINESS_CATEGORIES = [
+  { value: 'cafe', label: 'Cafe' },
+  { value: 'restaurant', label: 'Restaurant' },
+  { value: 'hotel', label: 'Hotel' },
+  { value: 'pub', label: 'Pub' },
+  { value: 'bar', label: 'Bar' },
+] as const;
+
+const LIMITS: Array<{ key: keyof TenantLimits; label: string; min: number; used: keyof TenantUsage }> = [
   { key: 'maxStaff', label: 'Staff', min: 1, used: 'members' },
   { key: 'maxMenuItems', label: 'Menu items', min: 1, used: 'menuItems' },
   { key: 'maxTables', label: 'Tables', min: 1, used: 'tables' },
-  { key: 'maxActiveEvents', label: 'Live events', min: 0 },
-  { key: 'maxActiveDeals', label: 'Live deals', min: 0 },
-  { key: 'storageGb', label: 'Storage (GB)', min: 0.5, step: '0.5', unit: ' GB', used: 'storageGb' },
+  { key: 'maxActiveEvents', label: 'Live events', min: 0, used: 'activeEvents' },
+  { key: 'maxActiveDeals', label: 'Live deals', min: 0, used: 'activeDeals' },
 ];
 
-export function SettingsPanel({ draft, update, issue, usage }: DraftProps & { usage: TenantUsage }) {
-  const b = draft.branding;
-  const l = draft.locale;
-  const validColor = /^#[0-9A-Fa-f]{6}$/.test(b.primaryColor);
+type ProfileForm = Omit<TenantProfile, 'tenantId' | 'email'>;
+
+const toForm = (p: TenantProfile): ProfileForm => ({
+  name: p.name,
+  slug: p.slug,
+  vendorMobile: p.vendorMobile,
+  businessCategory: p.businessCategory,
+  businessRegistrationNo: p.businessRegistrationNo,
+  website: p.website,
+  description: p.description,
+  location: { ...p.location },
+});
+
+export function SettingsPanel({
+  tenantId,
+  draft,
+  update,
+  issue,
+  usage,
+  onProfileSaved,
+}: DraftProps & {
+  tenantId: string;
+  usage: TenantUsage;
+  onProfileSaved: () => void;
+}) {
+  const loaded = useLoad(() => platform.getProfile(tenantId), [tenantId]);
+  const [form, setForm] = useState<ProfileForm | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [profileIssues, setProfileIssues] = useState<ConfigIssue[]>([]);
+
+  useEffect(() => {
+    if (loaded.data) {
+      setForm(toForm(loaded.data));
+      setProfileIssues([]);
+      setSaveError('');
+    }
+  }, [loaded.data]);
+
+  const savedForm = loaded.data ? toForm(loaded.data) : null;
+  const profileDirty = form !== null && savedForm !== null && JSON.stringify(form) !== JSON.stringify(savedForm);
+  const profileIssue = (path: string) => profileIssues.find((i) => i.path === path)?.message;
+
+  const saveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form) return;
+    setSaving(true);
+    setSaveError('');
+    setProfileIssues([]);
+    try {
+      const updated = await platform.updateProfile(tenantId, form);
+      setForm(toForm(updated));
+      loaded.reload();
+      onProfileSaved();
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Could not save venue settings');
+      if (err instanceof PlatformError) setProfileIssues(err.issues);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
-      <Section title="Branding" description="How the venue appears in the vendor app, the Kohedha app and the booking page.">
-        <div className="mb-6 flex items-center gap-4 rounded-xl bg-kohedha-dark/50 p-4">
-          {b.logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={b.logoUrl} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
-          ) : (
-            <Avatar name={b.displayName || 'Venue'} color={validColor ? b.primaryColor : null} />
-          )}
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-semibold text-white">{b.displayName || 'Display name'}</p>
-            <p className="truncate text-sm text-gray-500">{b.tagline || 'Tagline'}</p>
-          </div>
-          <span
-            className="hidden rounded-lg px-3 py-1.5 text-xs font-semibold sm:inline-block"
-            style={validColor ? { background: b.primaryColor, color: readableOn(b.primaryColor) } : { background: '#333', color: '#fff' }}
-          >
-            Book a table
-          </span>
-        </div>
-
-        <div className="grid gap-5 sm:grid-cols-2">
-          <TextInput id="displayName" label="Display name" value={b.displayName} error={issue('branding.displayName')}
-            onChange={(v) => update((d) => { d.branding.displayName = v; })} />
-          <TextInput id="shortName" label="Short name" value={b.shortName} error={issue('branding.shortName')}
-            hint="Used where space is tight." onChange={(v) => update((d) => { d.branding.shortName = v; })} />
-          <TextInput id="tagline" label="Tagline" className="sm:col-span-2" value={b.tagline} error={issue('branding.tagline')}
-            onChange={(v) => update((d) => { d.branding.tagline = v; })} />
-          <TextInput id="logoUrl" label="Logo URL" type="url" placeholder="https://..." value={b.logoUrl}
-            error={issue('branding.logoUrl')} hint="An https link to a PNG, JPG or WebP."
-            onChange={(v) => update((d) => { d.branding.logoUrl = toNullable(v); })} />
-          <div>
-            <label htmlFor="primaryColor" className={labelClass}>Brand colour</label>
-            <div className="flex items-center gap-2">
-              <label
-                className="relative h-[42px] w-[42px] shrink-0 cursor-pointer overflow-hidden rounded-xl border border-white/10"
-                style={{ background: validColor ? b.primaryColor : '#000' }}
-              >
-                <input
-                  type="color"
-                  aria-label="Pick brand colour"
-                  value={validColor ? b.primaryColor : '#000000'}
-                  onChange={(e) => update((d) => { d.branding.primaryColor = e.target.value.toUpperCase(); })}
-                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                />
-              </label>
-              <input
-                id="primaryColor"
-                className={`${inputClass} font-mono`}
-                value={b.primaryColor}
-                onChange={(e) => update((d) => { d.branding.primaryColor = e.target.value; })}
-              />
+      <form onSubmit={saveProfile} noValidate className="space-y-6">
+        <Section
+          title="Venue profile"
+          description="Synced directly with the venue’s workspace, vendor dashboard, Clerk organization and mobile listing."
+          actions={
+            profileDirty && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => {
+                    if (savedForm) setForm(savedForm);
+                    setProfileIssues([]);
+                    setSaveError('');
+                  }}
+                  className={ghostButton}
+                >
+                  Reset
+                </button>
+                <button type="submit" disabled={saving} className={primaryButton}>
+                  {saving ? 'Saving…' : 'Save changes'}
+                </button>
+              </div>
+            )
+          }
+        >
+          {loaded.error ? (
+            <Notice>{loaded.error}</Notice>
+          ) : !form ? (
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Skeleton className="h-16" />
+              <Skeleton className="h-16" />
+              <Skeleton className="h-16" />
+              <Skeleton className="h-16" />
             </div>
-            <Help error={issue('branding.primaryColor')} />
-          </div>
-        </div>
-      </Section>
+          ) : (
+            <div className="space-y-6">
+              {saveError && <Notice>{saveError}</Notice>}
 
-      <Section title="Contact" description="Shown to customers on the venue’s page.">
-        <div className="grid gap-5 sm:grid-cols-3">
-          <TextInput id="supportEmail" label="Email" type="email" value={b.supportEmail} error={issue('branding.supportEmail')}
-            onChange={(v) => update((d) => { d.branding.supportEmail = toNullable(v); })} />
-          <TextInput id="supportPhone" label="Phone" placeholder="+94 77 123 4567" value={b.supportPhone}
-            error={issue('branding.supportPhone')} onChange={(v) => update((d) => { d.branding.supportPhone = toNullable(v); })} />
-          <TextInput id="whatsappNumber" label="WhatsApp" placeholder="+94771234567" mono value={b.whatsappNumber}
-            error={issue('branding.whatsappNumber')} hint="Customers can message the venue from the app."
-            onChange={(v) => update((d) => { d.branding.whatsappNumber = toNullable(v); })} />
-        </div>
-      </Section>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <TextInput
+                  id="venueName"
+                  label="Venue name"
+                  value={form.name}
+                  error={profileIssue('name')}
+                  hint="Updates the venue name everywhere (admin, vendor app, Clerk org & mobile app)."
+                  onChange={(v) => setForm({ ...form, name: v })}
+                />
+                <TextInput
+                  id="venueSlug"
+                  label="URL slug"
+                  mono
+                  value={form.slug}
+                  error={profileIssue('slug')}
+                  hint="Lowercase letters, numbers and hyphens."
+                  onChange={(v) => setForm({ ...form, slug: v })}
+                />
+                <div>
+                  <label htmlFor="businessCategory" className={labelClass}>Business category</label>
+                  <select
+                    id="businessCategory"
+                    value={form.businessCategory}
+                    onChange={(e) => setForm({ ...form, businessCategory: e.target.value })}
+                    className={inputClass}
+                  >
+                    <option value="">Select a category</option>
+                    {BUSINESS_CATEGORIES.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))}
+                    {form.businessCategory && !BUSINESS_CATEGORIES.some((c) => c.value === form.businessCategory) && (
+                      <option value={form.businessCategory}>{form.businessCategory}</option>
+                    )}
+                  </select>
+                  <Help error={profileIssue('businessCategory')} />
+                </div>
+                <TextInput
+                  id="businessRegistrationNo"
+                  label="Business registration no."
+                  placeholder="Optional"
+                  value={form.businessRegistrationNo}
+                  error={profileIssue('businessRegistrationNo')}
+                  onChange={(v) => setForm({ ...form, businessRegistrationNo: v })}
+                />
+                <TextInput
+                  id="vendorMobile"
+                  label="Contact phone"
+                  placeholder="+94 77 123 4567"
+                  value={form.vendorMobile}
+                  error={profileIssue('vendorMobile')}
+                  onChange={(v) => setForm({ ...form, vendorMobile: v })}
+                />
+                <TextInput
+                  id="website"
+                  label="Website"
+                  type="url"
+                  placeholder="https://..."
+                  value={form.website}
+                  error={profileIssue('website')}
+                  onChange={(v) => setForm({ ...form, website: v })}
+                />
+                <div className="sm:col-span-2">
+                  <label htmlFor="description" className={labelClass}>Description</label>
+                  <textarea
+                    id="description"
+                    rows={3}
+                    value={form.description}
+                    placeholder="Short description shown on the venue’s listing"
+                    onChange={(e) => setForm({ ...form, description: e.target.value })}
+                    className={`${inputClass} resize-y`}
+                  />
+                  <Help error={profileIssue('description')} />
+                </div>
+              </div>
 
-      <Section title="Region" description="Currency and time zone for prices, booking slots and deal times.">
-        <div className="grid gap-5 sm:grid-cols-3">
-          <TextInput id="currency" label="Currency" mono hint="ISO 4217, e.g. LKR" value={l.currency} error={issue('locale.currency')}
-            onChange={(v) => update((d) => { d.locale.currency = v.toUpperCase(); })} />
-          <TextInput id="timezone" label="Time zone" mono hint="e.g. Asia/Colombo" value={l.timezone} error={issue('locale.timezone')}
-            onChange={(v) => update((d) => { d.locale.timezone = v; })} />
-          <TextInput id="locale" label="Number and date format" mono hint="e.g. en-LK" value={l.locale} error={issue('locale.locale')}
-            onChange={(v) => update((d) => { d.locale.locale = v; })} />
-        </div>
-      </Section>
+              <div className="border-t border-white/[0.06] pt-6">
+                <h3 className="mb-4 text-sm font-semibold text-white">Location</h3>
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <TextInput
+                    id="streetAddress"
+                    label="Street address"
+                    className="sm:col-span-2"
+                    value={form.location.streetAddress}
+                    error={profileIssue('location.streetAddress')}
+                    onChange={(v) => setForm({ ...form, location: { ...form.location, streetAddress: v } })}
+                  />
+                  <TextInput
+                    id="city"
+                    label="City"
+                    value={form.location.city}
+                    error={profileIssue('location.city')}
+                    onChange={(v) => setForm({ ...form, location: { ...form.location, city: v } })}
+                  />
+                  <TextInput
+                    id="district"
+                    label="District"
+                    value={form.location.district}
+                    error={profileIssue('location.district')}
+                    onChange={(v) => setForm({ ...form, location: { ...form.location, district: v } })}
+                  />
+                  <TextInput
+                    id="postalCode"
+                    label="Postal code"
+                    value={form.location.postalCode}
+                    error={profileIssue('location.postalCode')}
+                    onChange={(v) => setForm({ ...form, location: { ...form.location, postalCode: v } })}
+                  />
+                  <TextInput
+                    id="country"
+                    label="Country"
+                    value={form.location.country}
+                    error={profileIssue('location.country')}
+                    onChange={(v) => setForm({ ...form, location: { ...form.location, country: v } })}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        </Section>
+      </form>
 
-      <Section title="Plan limits" description="The vendor can’t add more than these.">
+      <Section title="Plan limits" description="Enforced for this venue. Publish your changes below to apply.">
         <div className="grid gap-5 sm:grid-cols-3">
-          {LIMITS.map(({ key, label, min, step, unit = '', used }) => {
+          {LIMITS.map(({ key, label, min, used }) => {
             const value = draft.limits[key];
-            const usedValue = used ? usage[used] : undefined;
-            const below = usedValue !== undefined && Number.isFinite(value) && value < usedValue;
+            const usedValue = usage[used] ?? 0;
+            const below = Number.isFinite(value) && value < usedValue;
             const error = issue(`limits.${key}`);
             return (
               <div key={key}>
@@ -150,18 +306,18 @@ export function SettingsPanel({ draft, update, issue, usage }: DraftProps & { us
                   id={`limit-${key}`}
                   type="number"
                   min={min}
-                  step={step ?? '1'}
+                  step="1"
                   className={inputClass}
                   value={Number.isFinite(value) ? value : ''}
                   onChange={(e) => update((d) => { d.limits[key] = e.target.value === '' ? NaN : Number(e.target.value); })}
                 />
                 {error ? (
                   <p className="mt-1.5 text-xs text-red-300">{error}</p>
-                ) : usedValue !== undefined ? (
+                ) : (
                   <p className={`mt-1.5 text-xs ${below ? 'text-kohedha-yellow' : 'text-gray-600'}`}>
-                    {below ? `Below what they use now (${usedValue}${unit}). New ones will be blocked.` : `Using ${usedValue}${unit}`}
+                    {below ? `Below current usage (${usedValue}). New additions will be blocked.` : `Using ${usedValue}`}
                   </p>
-                ) : null}
+                )}
               </div>
             );
           })}

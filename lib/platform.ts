@@ -24,7 +24,28 @@ export interface TenantUsage {
   members: number;
   menuItems: number;
   tables: number;
+  activeEvents: number;
+  activeDeals: number;
   storageGb: number;
+}
+
+export interface TenantProfile {
+  tenantId: string;
+  name: string;
+  slug: string;
+  email: string;
+  vendorMobile: string;
+  businessCategory: string;
+  businessRegistrationNo: string;
+  website: string;
+  description: string;
+  location: {
+    streetAddress: string;
+    city: string;
+    district: string;
+    postalCode: string;
+    country: string;
+  };
 }
 
 /** A venue's way onto the mobile map: set up, onboarding, submitted, then approved (live) or rejected. */
@@ -209,6 +230,9 @@ export const platform = {
   updateSettings: (input: { allowCrossVenueInvitations: boolean }) => call<PlatformSettings>('PATCH', '/settings', input),
   listTenants: () => call<Tenant[]>('GET', '/tenants'),
   getTenant: (id: string) => call<Tenant>('GET', tenantPath(id)),
+  getProfile: (id: string) => call<TenantProfile>('GET', `${tenantPath(id)}/profile`),
+  updateProfile: (id: string, input: Omit<TenantProfile, 'tenantId' | 'email'>) =>
+    call<TenantProfile>('PATCH', `${tenantPath(id)}/profile`, input),
   createTenant: (input: CreateTenantInput) => call<{ tenant: Tenant; job: ProvisioningJob }>('POST', '/tenants', input),
   setStatus: (id: string, status: TenantStatus) => call<Tenant>('PATCH', `${tenantPath(id)}/status`, { status }),
   deleteTenant: (id: string, confirmSlug: string) => call<{ id: string; deleted: boolean }>('DELETE', tenantPath(id), { confirmSlug }),

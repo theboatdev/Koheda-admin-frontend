@@ -26,7 +26,6 @@ const LIMIT_FIELDS: Array<{ key: keyof TenantLimits; label: string; min: number;
   { key: 'maxTables', label: 'Tables', min: 1 },
   { key: 'maxActiveEvents', label: 'Live events', min: 0 },
   { key: 'maxActiveDeals', label: 'Live deals', min: 0 },
-  { key: 'storageGb', label: 'Storage (GB)', min: 0.5, step: '0.5' },
 ];
 
 /** Suggests a slug from the venue name; the backend decides whether it's valid. */
@@ -284,7 +283,6 @@ function CreateForm({ templates }: { templates: ConfigTemplate[] }) {
             {[
               ['Its own workspace and database', null],
               [`${enabledModules} features on`, template.label],
-              [`${template.config.locale.currency} · ${template.config.locale.timezone}`, null],
               ['Owner, Manager and Staff roles', null],
               [form.adminEmail ? `Invite for ${form.adminEmail}` : 'An owner invitation', null],
             ].map(([text, sub]) => (
