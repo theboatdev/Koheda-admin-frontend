@@ -29,6 +29,13 @@ export interface TenantUsage {
   storageGb: number;
 }
 
+export interface TenantPhoto {
+  id: string;
+  url: string;
+  caption: string;
+  uploadedAt: string | null;
+}
+
 export interface TenantProfile {
   tenantId: string;
   name: string;
@@ -39,6 +46,9 @@ export interface TenantProfile {
   businessRegistrationNo: string;
   website: string;
   description: string;
+  mainImage: string | null;
+  profilePicture: string | null;
+  images: TenantPhoto[];
   location: {
     streetAddress: string;
     city: string;
@@ -47,6 +57,8 @@ export interface TenantProfile {
     country: string;
   };
 }
+
+export type TenantProfileUpdate = Omit<TenantProfile, 'tenantId' | 'email' | 'mainImage' | 'profilePicture' | 'images'>;
 
 /** A venue's way onto the mobile map: set up, onboarding, submitted, then approved (live) or rejected. */
 export type ReviewStatus = 'pending' | 'onboarding' | 'in_review' | 'approved' | 'rejected';
@@ -231,7 +243,7 @@ export const platform = {
   listTenants: () => call<Tenant[]>('GET', '/tenants'),
   getTenant: (id: string) => call<Tenant>('GET', tenantPath(id)),
   getProfile: (id: string) => call<TenantProfile>('GET', `${tenantPath(id)}/profile`),
-  updateProfile: (id: string, input: Omit<TenantProfile, 'tenantId' | 'email'>) =>
+  updateProfile: (id: string, input: TenantProfileUpdate) =>
     call<TenantProfile>('PATCH', `${tenantPath(id)}/profile`, input),
   createTenant: (input: CreateTenantInput) => call<{ tenant: Tenant; job: ProvisioningJob }>('POST', '/tenants', input),
   setStatus: (id: string, status: TenantStatus) => call<Tenant>('PATCH', `${tenantPath(id)}/status`, { status }),

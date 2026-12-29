@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { ConfigIssue, TenantLimits } from '@/lib/contract';
-import { PlatformError, platform, useLoad, type TenantProfile, type TenantUsage } from '@/lib/platform';
+import { PlatformError, platform, useLoad, type TenantProfile, type TenantProfileUpdate, type TenantUsage } from '@/lib/platform';
 import type { DraftProps } from './FeaturesPanel';
 import { Notice, Section, Skeleton, ghostButton, inputClass, labelClass, primaryButton } from './ui';
 
@@ -66,7 +66,7 @@ const LIMITS: Array<{ key: keyof TenantLimits; label: string; min: number; used:
   { key: 'maxActiveDeals', label: 'Live deals', min: 0, used: 'activeDeals' },
 ];
 
-type ProfileForm = Omit<TenantProfile, 'tenantId' | 'email'>;
+type ProfileForm = TenantProfileUpdate;
 
 const toForm = (p: TenantProfile): ProfileForm => ({
   name: p.name,

@@ -9,6 +9,7 @@ import { ReviewPanel } from '@/components/tenants/ReviewPanel';
 import { PublishBar } from '@/components/tenants/PublishBar';
 import { SettingsPanel } from '@/components/tenants/SettingsPanel';
 import { TeamPanel } from '@/components/tenants/TeamPanel';
+import { VenuePhotosSection } from '@/components/tenants/VenuePhotos';
 import {
   Avatar,
   ConfirmDialog,
@@ -66,6 +67,7 @@ export default function TenantDetailPage() {
   const meta = useLoad(() => platform.getMeta(), []);
   const job = useLoad(() => platform.getProvisioning(id), [id]);
   const active = useLoad(() => platform.getActiveConfig(id), [id]);
+  const profile = useLoad(() => platform.getProfile(id), [id]);
   const activity = useLoad(() => platform.listAudit({ tenantId: id, limit: 10 }), [id]);
 
   // null while the form shows the published config unchanged.
@@ -92,6 +94,7 @@ export default function TenantDetailPage() {
     tenant.reload();
     job.reload();
     active.reload();
+    profile.reload();
     activity.reload();
   };
 
@@ -261,6 +264,9 @@ export default function TenantDetailPage() {
                     activity.reload();
                   }}
                 />
+              )}
+              {t.status !== 'provisioning' && (
+                <VenuePhotosSection profile={profile.data} loading={profile.loading} className="lg:col-span-3" />
               )}
               <Section title="Usage" description="Against the plan limits" className="lg:col-span-2">
                 <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
