@@ -142,9 +142,12 @@ export default function TenantDetailPage() {
   if (tenant.error && !t) {
     return (
       <div className="min-h-screen bg-kohedha-dark">
-        <PageNav trail={[{ label: 'Vendors', href: '/dashboard/vendors' }, { label: 'Not found' }]} />
-        <main className="w-full px-4 sm:px-6 lg:px-10 py-8">
+        <PageNav trail={[{ label: 'Vendors', href: '/dashboard/vendors' }, { label: 'Unavailable' }]} />
+        <main className="w-full px-4 sm:px-6 lg:px-10 py-8 space-y-4">
           <Notice>{tenant.error}</Notice>
+          <button className={primaryButton} onClick={reloadAll}>
+            Try again
+          </button>
         </main>
       </div>
     );

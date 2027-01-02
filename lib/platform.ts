@@ -206,31 +206,52 @@ export class PlatformError extends Error {
   }
 }
 
+const RETRY_DELAYS_MS = [1500, 3000, 5000];
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const token = await getAdminToken();
-  let res: Response;
-  try {
-    res = await fetch(`${apiUrl}/api/platform${path}`, {
-      method,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-  } catch {
-    throw new PlatformError('Cannot reach the backend. Is it running?', 0, 'network');
+  const canRetry = method === 'GET';
+  const maxAttempts = canRetry ? RETRY_DELAYS_MS.length + 1 : 1;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    const token = await getAdminToken();
+    let res: Response;
+    try {
+      res = await fetch(`${apiUrl}/api/platform${path}`, {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch {
+      if (attempt < maxAttempts - 1) {
+        await sleep(RETRY_DELAYS_MS[attempt]!);
+        continue;
+      }
+      throw new PlatformError('Cannot reach the backend. It may still be waking up — please try again.', 0, 'network');
+    }
+
+    // Retry transient gateway/cold-start errors on GET requests.
+    if (canRetry && [502, 503, 504].includes(res.status) && attempt < maxAttempts - 1) {
+      await sleep(RETRY_DELAYS_MS[attempt]!);
+      continue;
+    }
+
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      throw new PlatformError(
+        data?.error?.message ?? `Request failed (${res.status})`,
+        res.status,
+        data?.error?.code ?? 'unknown',
+        data?.error?.issues ?? [],
+      );
+    }
+    return data as T;
   }
-  const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    throw new PlatformError(
-      data?.error?.message ?? `Request failed (${res.status})`,
-      res.status,
-      data?.error?.code ?? 'unknown',
-      data?.error?.issues ?? [],
-    );
-  }
-  return data as T;
+
+  throw new PlatformError('Cannot reach the backend. Please try again.', 0, 'network');
 }
 
 const tenantPath = (tenantId: string) => `/tenants/${encodeURIComponent(tenantId)}`;
