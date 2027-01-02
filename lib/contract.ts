@@ -16,6 +16,7 @@ export type ModuleKey =
   | "events"
   | "deals"
   | "loyalty"
+  | "beacon"
   | "mobileListing";
 
 export type TenantStatus = "provisioning" | "active" | "suspended" | "archived";
@@ -72,6 +73,7 @@ export interface TenantConfig {
     events: Toggle;
     deals: Toggle & { maxClaimsPerCustomer: number };
     loyalty: Toggle;
+    beacon: Toggle;
     mobileListing: Toggle;
   };
   limits: TenantLimits;
